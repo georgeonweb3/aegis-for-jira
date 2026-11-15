@@ -1,0 +1,161 @@
+modules:
+  rovo:agent:
+    - key: aegis-spend-guard
+      name: "Aegis Spend Guard"
+      description: "Reviews Jira issues and approvals for spend and risk before work is approved. Checks every payment against the team's mandate — per-item cap, monthly cap, approved vendors — flags or blocks what breaks it, and logs the decision."
+      prompt: resource:agent-resource;prompts/agent-prompt.txt
+      conversationStarters:
+        - Check if this issue's spend is within our mandate
+        - Show me the current spending mandate
+        - List the issues Aegis has flagged this month
+      actions:
+        - check-issue-spend
+        - get-mandate
+        - list-flagged-issues
+        - record-decision
+        - set-mandate
+      skills:
+        - aegis-spend-policy
+  rovo:mcp:
+    - key: aegis-mcp
+      name: "Aegis MCP"
+      tools:
+        - check-issue-spend
+        - get-mandate
+        - list-flagged-issues
+        - record-decision
+  rovo:skill:
+    - key: aegis-spend-policy
+      source:
+        dir: skills/aegis-spend-policy
+      dependencies:
+        tools:
+          - check-issue-spend
+          - get-mandate
+          - list-flagged-issues
+          - record-decision
+  action:
+    - key: check-issue-spend
+      name: Check issue spend
+      function: check-issue-spend-function
+      actionVerb: GET
+      description: |
+        Read a Jira issue and check its spend against the team's mandate.
+        Returns APPROVED, BLOCKED or NEEDS_REVIEW with the exact reasons
+        and the budget remaining. Read-only: it never writes to Jira.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: "The Jira issue key, e.g. PROJ-123"
+        amountUsd:
+          title: Amount (USD)
+          type: number
+          required: false
+          description: "Dollar amount. If omitted, Aegis reads it from the issue text (a $ figure)."
+        vendor:
+          title: Vendor
+          type: string
+          required: false
+          description: "Vendor name. If omitted, Aegis reads it from a 'Vendor: <name>' line in the issue."
+    - key: get-mandate
+      name: Get spending mandate
+      function: get-mandate-function
+      actionVerb: GET
+      description: |
+        Return the team's current spending mandate: monthly cap, per-item
+        cap, approved vendors, and how much of the monthly budget is spent.
+      inputs: {}
+    - key: list-flagged-issues
+      name: List flagged issues
+      function: list-flagged-issues-function
+      actionVerb: GET
+      description: |
+        List the issues Aegis has BLOCKED or marked NEEDS_REVIEW in the
+        audit ledger, newest first.
+      inputs: {}
+    - key: record-decision
+      name: Record a spend decision
+      function: record-decision-function
+      actionVerb: UPDATE
+      description: |
+        Write one spend decision to the audit ledger. Approved spend counts
+        against the monthly budget. Use this after check-issue-spend, so the
+        ledger — and the split-payment check — stays accurate.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: "The Jira issue key, e.g. PROJ-123"
+        vendor:
+          title: Vendor
+          type: string
+          required: true
+          description: "Vendor name, exactly as on the mandate allow-list"
+        amountUsd:
+          title: Amount (USD)
+          type: number
+          required: true
+          description: "Dollar amount of the payment"
+        decision:
+          title: Decision
+          type: string
+          required: true
+          description: "APPROVED, BLOCKED or NEEDS_REVIEW"
+        reasons:
+          title: Reasons
+          type: string
+          required: false
+          description: "Why this decision was made, in plain words"
+    - key: set-mandate
+      name: Set spending mandate
+      function: set-mandate-function
+      actionVerb: UPDATE
+      description: |
+        Replace the team's spending mandate: monthly cap, per-item cap and
+        the approved-vendor list. Agent-only — deliberately NOT exposed over
+        MCP, so a third-party agent can never raise its own spending limit.
+      inputs:
+        monthlyCapUsd:
+          title: Monthly cap (USD)
+          type: number
+          required: true
+          description: "Total dollars the team may spend in a month"
+        perItemCapUsd:
+          title: Per-item cap (USD)
+          type: number
+          required: true
+          description: "Maximum dollars for any single payment"
+        approvedVendors:
+          title: Approved vendors
+          type: string
+          required: true
+          description: "Vendor names, comma-separated, e.g. Acme Corp, Globex"
+  function:
+    - key: check-issue-spend-function
+      handler: src/index.checkIssueSpend
+    - key: get-mandate-function
+      handler: src/index.getMandate
+    - key: list-flagged-issues-function
+      handler: src/index.listFlaggedIssues
+    - key: record-decision-function
+      handler: src/index.recordDecision
+    - key: set-mandate-function
+      handler: src/index.setMandate
+resources:
+  - key: agent-resource
+    path: resource/agent
+app:
+  runtime:
+    name: nodejs22.x
+  # PLACEHOLDER — replaced when the app is registered. George runs
+  # `forge create` (Jira template) and keeps the app.id it writes;
+  # this UUID is only here so `forge lint` has a well-formed id to check.
+  id: ari:cloud:ecosystem::app/1876d4ab-d7b8-42ef-a45e-ba65a2f516e3
+  name: Aegis for Jira
+permissions:
+  scopes:
+    - read:jira-work
+    - storage:app
