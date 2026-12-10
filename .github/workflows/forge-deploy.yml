@@ -1,0 +1,43 @@
+name: Forge deploy (Aegis for Jira)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+      FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Forge CLI
+        run: npm install -g @forge/cli@15.1.0
+
+      - name: Register app (first run only)
+        run: |
+          if grep -q "1876d4ab-d7b8-42ef-a45e-ba65a2f516e3" manifest.yml; then
+            forge register aegis-for-jira --personal -y
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add manifest.yml
+            git commit -m "chore: forge app id from register"
+            git push
+          else
+            echo "manifest already has a real app id, skipping register"
+          fi
+
+      - name: Deploy to production
+        run: forge deploy -e production --non-interactive
+
+      - name: Install on georgecodm Jira
+        run: forge install -s georgecodm.atlassian.net -p Jira -e production --confirm-scopes --non-interactive
