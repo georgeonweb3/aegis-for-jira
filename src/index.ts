@@ -38,6 +38,11 @@ function currentMonthKey(): string {
 async function loadMandate(): Promise<{ mandate: Mandate; isExample: boolean }> {
   const stored = (await kvs.get(MANDATE_KEY)) as Mandate | undefined;
   if (stored && typeof stored.monthlyCapUsd === 'number' && Array.isArray(stored.approvedVendors)) {
+    // Month rollover: a mandate stored last month must not carry last
+    // month's spend into this month's checks.
+    if (stored.monthKey !== currentMonthKey()) {
+      return { mandate: { ...stored, monthKey: currentMonthKey(), spentThisMonthUsd: 0 }, isExample: false };
+    }
     return { mandate: stored, isExample: false };
   }
   return {
@@ -190,31 +195,46 @@ export async function recordDecision(payload: {
     return { error: 'decision must be APPROVED, BLOCKED or NEEDS_REVIEW.' };
   }
 
+  // Deterministic owner: the ledger never trusts the caller's claimed
+  // decision. The mandate engine re-checks the spend here, and the
+  // ENGINE's verdict is what gets recorded. A caller (agent, MCP
+  // client, injected prompt) claiming APPROVED for a spend the engine
+  // blocks gets a BLOCKED entry and a mismatch flag, not an approval.
+  const { mandate } = await loadMandate();
+  const priorDecisions = await loadDecisions();
+  const recentRequests: SpendRequest[] = priorDecisions
+    .filter((d) => d.recordedAt.slice(0, 7) === mandate.monthKey)
+    .map((d) => ({ issueKey: d.issueKey, vendor: d.vendor, amountUsd: d.amountUsd, requestedAt: d.recordedAt }));
+  const verdict = checkSpend(mandate, { issueKey, vendor, amountUsd }, recentRequests);
+  const engineDecision = verdict.decision;
+  const mismatch = engineDecision !== decision;
+  const finalReasons = mismatch
+    ? [
+        `Caller claimed ${decision}; the mandate engine returned ${engineDecision}. The engine's verdict is recorded.`,
+        ...verdict.reasons,
+      ]
+    : [...verdict.reasons, ...reasons];
+
   const entry: StoredDecision = {
     issueKey,
     vendor,
     amountUsd,
-    decision,
-    reasons,
+    decision: engineDecision,
+    reasons: finalReasons,
     recordedAt: new Date().toISOString(),
   };
 
-  const decisions = await loadDecisions();
+  const decisions = priorDecisions;
   decisions.push(entry);
   await kvs.set(DECISIONS_KEY, decisions.slice(-MAX_DECISIONS));
 
-  // Approved spend counts against the monthly budget.
-  if (decision === 'APPROVED') {
-    const { mandate } = await loadMandate();
-    if (mandate.monthKey !== currentMonthKey()) {
-      mandate.monthKey = currentMonthKey();
-      mandate.spentThisMonthUsd = 0;
-    }
+  // Approved spend counts against the monthly budget — engine-approved only.
+  if (engineDecision === 'APPROVED') {
     mandate.spentThisMonthUsd = Math.round((mandate.spentThisMonthUsd + amountUsd) * 100) / 100;
     await kvs.set(MANDATE_KEY, mandate);
   }
 
-  return { recorded: entry };
+  return { recorded: entry, engineDecision, callerClaimed: decision, mismatch };
 }
 
 export async function setMandate(payload: {
@@ -222,6 +242,23 @@ export async function setMandate(payload: {
   perItemCapUsd: number;
   approvedVendors: string;
 }) {
+  // Only a Jira site admin may replace the mandate. Without this gate,
+  // anyone chatting with the agent could raise their own spending limit
+  // — the exact failure the mandate exists to prevent.
+  const permRes = await api
+    .asUser()
+    .requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`);
+  if (!permRes.ok) {
+    return { error: 'Could not verify your Jira permissions, so the mandate was not changed. A site admin must set the mandate.' };
+  }
+  const perms = await permRes.json();
+  if (!perms?.permissions?.ADMINISTER?.havePermission) {
+    return {
+      error:
+        'Only a Jira site admin can set the spending mandate. Your account does not have the ADMINISTER permission, so nothing was changed.',
+    };
+  }
+
   const monthlyCapUsd = Number(payload.monthlyCapUsd);
   const perItemCapUsd = Number(payload.perItemCapUsd);
   const approvedVendors = String(payload.approvedVendors || '')

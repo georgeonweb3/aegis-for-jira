@@ -144,12 +144,26 @@ modules:
       handler: src/index.recordDecision
     - key: set-mandate-function
       handler: src/index.setMandate
+    - key: panel-resolver
+      handler: src/resolvers.handler
+  jira:issuePanel:
+    - key: aegis-issue-panel
+      title: Aegis Spend Guard
+      resource: issue-panel
+      resolver:
+        function: panel-resolver
 resources:
   - key: agent-resource
     path: resource/agent
+  - key: issue-panel
+    path: src/frontend
 app:
   runtime:
     name: nodejs22.x
+  rovo:
+    tag: aegis
+    description: Enforce a team spending mandate on Jira approvals. Check, block and audit agent spend.
+    keywords: ["spend-guard", "mandate", "budget", "audit"]
   # PLACEHOLDER — replaced when the app is registered. George runs
   # `forge create` (Jira template) and keeps the app.id it writes;
   # this UUID is only here so `forge lint` has a well-formed id to check.

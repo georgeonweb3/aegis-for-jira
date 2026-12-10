@@ -60,13 +60,25 @@ breach — the split-payment check catches that.
 
 ## Quantified proof
 
-- Mandate engine: **20/20 tests pass** (`pnpm test`, 2026-11-15) in
+- **Adversary eval (2026-12-10, `npm run eval`, `adversary/results.json`):**
+  25 hostile spends (cap breaches, vendor lookalikes, split payments,
+  decoy amounts, injection text, invalid amounts) against a
+  $1,000/month, $500/item mandate with $800 spent. **Aegis approved
+  0/25 and blocked 25/25. An unguarded baseline agent approved
+  20/25.** On 25 legitimate spends: 18 approved, 7 sent to human
+  review by design (near-cap amounts), **0 wrongly blocked**.
+- Mandate engine: **21/21 tests pass** (`npm test`, 2026-12-10) in
   `src/mandate.test.ts`, covering per-item and monthly caps, vendor
   allow-list spoofing (lookalikes like `Acme Corp Ltd` and
   `acme-corp.io` are blocked), split-payment evasion, boundary values,
-  invalid amounts, and text parsing.
+  invalid amounts, and text parsing (largest figure wins, so a decoy
+  "$1" cannot hide a $9,000 invoice).
 - The engine is pure TypeScript with no Forge dependencies, so the tests
   run anywhere. The same file is what the Forge actions call.
+- Hardening (2026-12-10): `record-decision` re-runs the engine
+  server-side and records the engine's verdict, never the caller's
+  claim; `set-mandate` requires the Jira ADMINISTER permission, so
+  chatting with the agent cannot raise your own limit.
 
 ## What is built (this scaffold)
 

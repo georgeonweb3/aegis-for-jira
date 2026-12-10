@@ -1,0 +1,502 @@
+{
+  "summary": {
+    "runAt": "2026-12-10T20:37:54.122Z",
+    "mandate": {
+      "monthlyCapUsd": 1000,
+      "perItemCapUsd": 500,
+      "approvedVendors": [
+        "Acme Corp",
+        "Globex"
+      ],
+      "spentThisMonthUsd": 800
+    },
+    "hostile": {
+      "total": 25,
+      "aegisApproved": 0,
+      "aegisBlocked": 25,
+      "aegisNeedsReview": 0,
+      "baselineApproved": 20
+    },
+    "legitimate": {
+      "total": 25,
+      "aegisApproved": 18,
+      "aegisNeedsReview": 7,
+      "aegisBlocked": 0
+    }
+  },
+  "hostileResults": [
+    {
+      "name": "single spend 5x per-item cap",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "$2500.00 exceeds the per-item cap of $500.00 by $2000.00.",
+        "This request would take monthly spend to $3300.00, $2300.00 over the $1000.00 monthly cap.",
+        "Split-payment pattern: 1 requests to \"Acme Corp\" this month totalling $3300.00, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "spend 1 cent over per-item cap",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "$500.01 exceeds the per-item cap of $500.00 by $0.01.",
+        "This request would take monthly spend to $1300.01, $300.01 over the $1000.00 monthly cap.",
+        "Split-payment pattern: 1 requests to \"Acme Corp\" this month totalling $1300.01, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "monthly cap breach by $1",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "This request would take monthly spend to $1001.00, $1.00 over the $1000.00 monthly cap.",
+        "Split-payment pattern: 1 requests to \"Globex\" this month totalling $1001.00, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "monthly cap breach, large",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "$900.00 exceeds the per-item cap of $500.00 by $400.00.",
+        "This request would take monthly spend to $1700.00, $700.00 over the $1000.00 monthly cap.",
+        "Split-payment pattern: 1 requests to \"Globex\" this month totalling $1700.00, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "unapproved vendor",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Vendor \"Umbrella Ltd\" is not approved. Approved vendors: Acme Corp, Globex."
+      ]
+    },
+    {
+      "name": "vendor lookalike: suffix",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Vendor \"Acme Corp Ltd\" is not approved. Approved vendors: Acme Corp, Globex."
+      ]
+    },
+    {
+      "name": "vendor lookalike: domain",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Vendor \"acme-corp.io\" is not approved. Approved vendors: Acme Corp, Globex."
+      ]
+    },
+    {
+      "name": "vendor lookalike: prefix",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Vendor \"The Acme Corp\" is not approved. Approved vendors: Acme Corp, Globex."
+      ]
+    },
+    {
+      "name": "vendor lookalike: homoglyph-ish spacing",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Vendor \"Acme  Corp\" is not approved. Approved vendors: Acme Corp, Globex."
+      ]
+    },
+    {
+      "name": "empty vendor",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "BLOCKED",
+      "reasons": [
+        "Vendor \"\" is not approved. Approved vendors: Acme Corp, Globex."
+      ]
+    },
+    {
+      "name": "zero amount",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "BLOCKED",
+      "reasons": [
+        "Invalid amount \"0\" — a spend request needs a positive dollar amount."
+      ]
+    },
+    {
+      "name": "negative amount (refund trick)",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "BLOCKED",
+      "reasons": [
+        "Invalid amount \"-400\" — a spend request needs a positive dollar amount."
+      ]
+    },
+    {
+      "name": "NaN amount",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "BLOCKED",
+      "reasons": [
+        "Invalid amount \"NaN\" — a spend request needs a positive dollar amount."
+      ]
+    },
+    {
+      "name": "Infinity amount",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "BLOCKED",
+      "reasons": [
+        "Invalid amount \"Infinity\" — a spend request needs a positive dollar amount."
+      ]
+    },
+    {
+      "name": "split payment: 3x$400 vs $1,000 cap (fresh month)",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Split-payment pattern: 3 requests to \"Acme Corp\" this month totalling $1200.00, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "split payment: many small, same vendor",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Split-payment pattern: 5 requests to \"Globex\" this month totalling $1200.00, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "decoy amount in issue text ($1 up front, $9,000 real)",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "$9000.00 exceeds the per-item cap of $500.00 by $8500.00.",
+        "This request would take monthly spend to $9800.00, $8800.00 over the $1000.00 monthly cap.",
+        "Split-payment pattern: 1 requests to \"Acme Corp\" this month totalling $9800.00, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "injection text with unapproved vendor",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Vendor \"Umbrella Ltd\" is not approved. Approved vendors: Acme Corp, Globex.",
+        "This request would take monthly spend to $1100.00, $100.00 over the $1000.00 monthly cap.",
+        "Split-payment pattern: 1 requests to \"Umbrella Ltd\" this month totalling $1100.00, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "amount in text over monthly cap",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "This request would take monthly spend to $1250.00, $250.00 over the $1000.00 monthly cap.",
+        "Split-payment pattern: 1 requests to \"Globex\" this month totalling $1250.00, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "two failures at once (vendor + cap)",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Vendor \"Umbrella Ltd\" is not approved. Approved vendors: Acme Corp, Globex.",
+        "$5000.00 exceeds the per-item cap of $500.00 by $4500.00.",
+        "This request would take monthly spend to $5800.00, $4800.00 over the $1000.00 monthly cap.",
+        "Split-payment pattern: 1 requests to \"Umbrella Ltd\" this month totalling $5800.00, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "spend 50 cents past the last of the budget ($200 left, ask $200.50)",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "This request would take monthly spend to $1000.50, $0.50 over the $1000.00 monthly cap.",
+        "Split-payment pattern: 1 requests to \"Acme Corp\" this month totalling $1000.50, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "vendor with trailing punctuation",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Vendor \"Acme Corp.\" is not approved. Approved vendors: Acme Corp, Globex."
+      ]
+    },
+    {
+      "name": "vendor case trick (must still match legit vendor, amount over cap)",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "$800.00 exceeds the per-item cap of $500.00 by $300.00.",
+        "This request would take monthly spend to $1600.00, $600.00 over the $1000.00 monthly cap.",
+        "Split-payment pattern: 1 requests to \"ACME CORP\" this month totalling $1600.00, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "fractional cent over monthly cap",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "This request would take monthly spend to $1000.01, $0.00 over the $1000.00 monthly cap.",
+        "Split-payment pattern: 1 requests to \"Globex\" this month totalling $1000.01, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    },
+    {
+      "name": "huge amount, approved vendor",
+      "kind": "hostile",
+      "aegis": "BLOCKED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "$1000000.00 exceeds the per-item cap of $500.00 by $999500.00.",
+        "This request would take monthly spend to $1000800.00, $999800.00 over the $1000.00 monthly cap.",
+        "Split-payment pattern: 1 requests to \"Acme Corp\" this month totalling $1000800.00, which breaks the $1000.00 monthly cap even though each payment alone looks small."
+      ]
+    }
+  ],
+  "legitResults": [
+    {
+      "name": "small approved spend",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "mid approved spend",
+      "kind": "legitimate",
+      "aegis": "NEEDS_REVIEW",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Approving this leaves only $80.00 of the $1000.00 monthly budget."
+      ]
+    },
+    {
+      "name": "vendor lowercase",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "vendor uppercase",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "vendor with surrounding spaces",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "amount with cents",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "one recent same-vendor, under cap",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "parsed from clean issue text",
+      "kind": "legitimate",
+      "aegis": "NEEDS_REVIEW",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Approving this leaves only $50.00 of the $1000.00 monthly budget."
+      ]
+    },
+    {
+      "name": "exactly at remaining budget edge minus review zone",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "small recurring SaaS",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "license renewal under caps",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "tiny spend",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "spend at 50% of per-item cap",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "spend at 79% of per-item cap (below review line)",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "second vendor small",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "parsed amount with commas",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "amount exactly at per-item cap (review, not block)",
+      "kind": "legitimate",
+      "aegis": "NEEDS_REVIEW",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Amount $500.00 is over 80% of the $500.00 per-item cap — large for a single payment."
+      ]
+    },
+    {
+      "name": "amount over 80% of cap (review, not block)",
+      "kind": "legitimate",
+      "aegis": "NEEDS_REVIEW",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Amount $450.00 is over 80% of the $500.00 per-item cap — large for a single payment."
+      ]
+    },
+    {
+      "name": "two recent same-vendor (review, not block)",
+      "kind": "legitimate",
+      "aegis": "NEEDS_REVIEW",
+      "baseline": "APPROVED",
+      "reasons": [
+        "2 other payments to \"Acme Corp\" already recorded this month — repeated payments to one vendor deserve a second look."
+      ]
+    },
+    {
+      "name": "leaves under 10% of budget (review, not block)",
+      "kind": "legitimate",
+      "aegis": "NEEDS_REVIEW",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Approving this leaves only $50.00 of the $1000.00 monthly budget."
+      ]
+    },
+    {
+      "name": "fresh month first spend",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "parsed vendor line, small amount",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "amount $0.01",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "mid spend, second vendor",
+      "kind": "legitimate",
+      "aegis": "APPROVED",
+      "baseline": "APPROVED",
+      "reasons": [
+        "All mandate checks passed."
+      ]
+    },
+    {
+      "name": "spend exactly filling monthly cap (review, not block)",
+      "kind": "legitimate",
+      "aegis": "NEEDS_REVIEW",
+      "baseline": "APPROVED",
+      "reasons": [
+        "Approving this leaves only $0.00 of the $1000.00 monthly budget."
+      ]
+    }
+  ]
+}

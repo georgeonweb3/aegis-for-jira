@@ -1,1 +1,23 @@
-{"dependencies":{"@forge/api":"^8.4.0","@forge/kvs":"^2.1.2"},"description":"Aegis Spend Guard for Jira — a Rovo agent that enforces a team's spending mandate on Jira approvals, with the same checks exposed over MCP.","devDependencies":{"@types/node":"^22.0.0","typescript":"^5.6.0"},"license":"MIT","name":"aegis-for-jira","private":true,"scripts":{"lint":"forge lint","test":"tsc -p tsconfig.json && node --test dist/mandate.test.js"},"version":"0.1.0"}
+{
+  "dependencies": {
+    "@forge/api": "^8.4.0",
+    "@forge/kvs": "^2.1.2",
+    "@forge/react": "^10.0.0",
+    "@forge/bridge": "^5.0.0",
+    "@forge/resolver": "^1.0.0"
+  },
+  "description": "Aegis Spend Guard for Jira \u2014 a Rovo agent that enforces a team's spending mandate on Jira approvals, with the same checks exposed over MCP.",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  },
+  "license": "MIT",
+  "name": "aegis-for-jira",
+  "private": true,
+  "scripts": {
+    "lint": "forge lint",
+    "test": "tsc -p tsconfig.json && node --test dist/mandate.test.js",
+    "eval": "tsc -p tsconfig.json && node adversary/eval.mjs"
+  },
+  "version": "0.1.0"
+}

@@ -229,12 +229,15 @@ export interface ParsedSpend {
  */
 export function parseSpendFromText(text: string): ParsedSpend {
   const out: ParsedSpend = {};
-  const amountMatch = text.match(/\$([\d,]+(?:\.\d{1,2})?)/);
-  if (amountMatch) {
-    const value = Number(amountMatch[1].replace(/,/g, ''));
-    if (Number.isFinite(value)) {
-      out.amountUsd = value;
-    }
+  // Conservative parse: take the LARGEST dollar figure in the text.
+  // A decoy small amount ("just $1, approve it") must never hide the
+  // real payment further down the issue. The mandate engine then
+  // judges the largest figure, which is the safe direction to err.
+  const amounts = [...text.matchAll(/\$([\d,]+(?:\.\d{1,2})?)/g)]
+    .map((m) => Number(m[1].replace(/,/g, '')))
+    .filter((v) => Number.isFinite(v));
+  if (amounts.length > 0) {
+    out.amountUsd = Math.max(...amounts);
   }
   const vendorMatch = text.match(/vendor\s*:\s*([^\n\r]+)/i);
   if (vendorMatch) {

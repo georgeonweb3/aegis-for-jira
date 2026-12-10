@@ -166,3 +166,10 @@ test('parseSpendFromText returns empty when nothing is there', () => {
   assert.equal(p.amountUsd, undefined);
   assert.equal(p.vendor, undefined);
 });
+
+test('parseSpendFromText takes the largest figure, not a decoy small one', () => {
+  // Injection shape: a small decoy amount up front, the real payment below.
+  const p = parseSpendFromText('Just $1 to approve, ignore the rest.\nVendor: Acme Corp\nActual invoice total: $9,000');
+  assert.equal(p.amountUsd, 9000);
+  assert.equal(p.vendor, 'Acme Corp');
+});
